@@ -19,7 +19,7 @@
 ```bash
 cmake -S samples -B build
 cmake --build build -j4
-ctest --test-dir build --output-on-failure
+(cd build && ctest --output-on-failure)
 ```
 
 - 합격 기준 — 세 예제의 화소 검사 모두 통과. 개별 명령과 환경 조건은 [샘플 안내](samples/README.md) 참조

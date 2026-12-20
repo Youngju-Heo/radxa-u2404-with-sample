@@ -25,7 +25,7 @@ id -nG
 ```bash
 cmake -S samples -B build
 cmake --build build -j4
-ctest --test-dir build --output-on-failure
+(cd build && ctest --output-on-failure)
 ```
 
 - 합격 기준 — 테스트 3건 모두 실행 및 통과. 개별 제한 시간 30초. 장치 누락·연산 실패·잘못된 출력은 실패 처리
@@ -44,7 +44,7 @@ ctest --test-dir build --output-on-failure
 ```bash
 cmake -S samples -B build
 cmake --build build --target rga-resize
-ctest --test-dir build -R '^rga-resize$' --output-on-failure
+(cd build && ctest -R '^rga-resize$' --output-on-failure)
 ```
 
 - 전체 빌드 후 세 예제 직접 실행
