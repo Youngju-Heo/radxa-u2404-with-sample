@@ -24,6 +24,7 @@
 
 ## 실기 발견과 처리
 
+- [ROCK 3A RGA2 메모리 관리 가이드](../../guides/rock-3a-rga-memory.md) — 4 GiB 물리 주소 제한, CMA 용량 계산, 예약 DMA 실습과 오류 진단
 - 원본 MobileNet·YOLOv5 및 독립 시험에서 가상 주소 버퍼 사용 시 종료 139 재현. RGA 드라이버 1.3.5의 4 GiB 이상 메모리 매핑 실패와 인터럽트 미발생 확인
 - RK3568 보드의 기본 CMA가 4 GiB 아래에 있어 `/dev/dma_heap/reserved`와 DMA 동기화 사용. 커널·전역 바이너리 변경 없이 Toolkit2 예제에 `rga-buffer.h` 추가. YOLOv5의 `preprocess.cc`와 `main_video.cc`는 별도 백업 후 보완. 영상 입력은 MPP의 DMA 파일 디스크립터 사용
 - 기존 Toolkit2의 MPP 심볼릭 링크가 깨져 영상 예제 링크 실패. 사용자 수정 링크 보존 후 Linux ARM64에서 설치된 `rockchip_mpp` 사용. MPP 설치본 불변
