@@ -76,3 +76,8 @@ Clockwise rotation OK, 8192 pixels verified
 - [공통 버퍼](common/rga-buffer.h)는 할당 크기 전체를 복사하므로 입력·출력 배열도 같은 크기로 준비해야 함. CPU 접근 전후 캐시 동기화와 동기 RGA 호출을 사용함
 - 실물 가속 확인 시 다른 RGA 작업을 멈춘 상태에서 각 실행 전후 `grep rga2 /proc/interrupts`의 CPU별 합계 비교. 인터럽트는 시스템 전체 누적값이므로 화소 검사와 함께 판단
 - 저장소 전체를 사용할 때의 참고 문서 — [RGA 메모리 가이드](../docs/guides/rock-3a-rga-memory.md), [전역 설치 검증 결과](../docs/feature/2026-12/2026-12-20-01-rock-3a-rga-local-result.md)
+
+## 라이선스
+
+- 이 디렉터리의 자체 작성 C++ 코드·CMake 파일·사용 안내에 [MIT 라이선스](LICENSE) 적용. 복사본과 실질적 부분에 저작권 및 허락 고지 유지
+- 외부 SDK·헤더·라이브러리·드라이버·모델·사진에는 각 제공자의 조건 적용. 저장소의 운영 문서도 샘플 라이선스 적용 범위에서 제외
