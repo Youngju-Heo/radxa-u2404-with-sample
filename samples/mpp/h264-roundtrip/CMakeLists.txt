@@ -1,0 +1,5 @@
+pkg_check_modules(MPP REQUIRED IMPORTED_TARGET rockchip_mpp)
+add_executable(mpp-h264-roundtrip main.cpp)
+target_link_libraries(mpp-h264-roundtrip PRIVATE PkgConfig::MPP)
+add_test(NAME mpp-h264-roundtrip COMMAND mpp-h264-roundtrip)
+set_tests_properties(mpp-h264-roundtrip PROPERTIES TIMEOUT 30)
