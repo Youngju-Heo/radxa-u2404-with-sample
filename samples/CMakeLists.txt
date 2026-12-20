@@ -18,3 +18,4 @@ endfunction()
 
 add_subdirectory(rga/resize)
 add_subdirectory(rga/color-convert)
+add_subdirectory(rga/rotate)
