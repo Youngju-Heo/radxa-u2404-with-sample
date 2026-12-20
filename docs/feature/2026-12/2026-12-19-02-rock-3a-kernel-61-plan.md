@@ -4,17 +4,17 @@
 
 > [$dev-workflow](C:\Users\young\\.agents\skills\dev-workflow\SKILL.md) 호환성 검증하여 가능하면 6.1 기반으로 업그레이드
 
-- 목표 — Ubuntu 24.04.5 LTS arm64의 기존 기능을 보존하고 실기 검증 통과 시에만 `6.1.84-9-rk2410`을 기본 커널로 전환
+- 목표 — Ubuntu 24.04.5 LTS arm64의 기존 기능을 보존하고 실기 검증 통과 시에만 `6.1.84-17-rk2410-nocsf`를 기본 커널로 전환
 - 구조 — `5.10.160-12-rk356x` 부팅 경로 유지, 후보 전용 파일과 독립 설정으로 시험, 기존 부팅 경로로 복귀 확인 후 전환
 - 도구 — COM3 1500000 8N1, SSH, PowerShell, DPAPI, GnuPG, DKMS, initramfs-tools, U-Boot extlinux
-- 기준 — [승인 설계](2026-12-19-02-rock-3a-kernel-61-design.md), [Ubuntu 전환 결과](2026-12-19-01-rock-3a-ubuntu-2404-result.md)
+- 기준 — [2026-12-20 승인 설계](2026-12-19-02-rock-3a-kernel-61-design.md), [최초 후보 시험 결과 및 패치 해시](2026-12-19-02-rock-3a-kernel-61-result.md), [Ubuntu 전환 결과](2026-12-19-01-rock-3a-ubuntu-2404-result.md)
 - 수행 — 보드 한 대의 순차 작업으로 `superpowers:executing-plans`와 `superpowers:test-driven-development` 직접 적용. 체크박스별 실행 근거를 결과 문서에 기록
 
 ## 공통 제약과 변경 경로
 
-- `K=6.1.84-9-rk2410`, `OLD=5.10.160-12-rk356x`, `B=/boot/rock-3a-kernel-61`, `S=/var/tmp/rock-3a-kernel-61` 사용. 기존 파일 충돌 시 덮어쓰기 금지
+- `K=6.1.84-17-rk2410-nocsf`, `OLD=5.10.160-12-rk356x`, `B=/boot/rock-3a-kernel-61`, `S=/var/tmp/rock-3a-kernel-61` 사용. 기존 파일 충돌 시 덮어쓰기 금지
 - 기존 eMMC `/dev/mmcblk0p3`, 5.10 이미지·initrd·DTB·오버레이·모듈, 펌웨어, U-Boot 바이너리·영구 환경, SPI, 파티션, Ubuntu 저장소·사용자 공간 유지
-- 임시 추출 경로는 `$S` 사용. 후보 생성물은 `$B/{Image,initrd.img,rk3568-rock-3a.dtb,extlinux.conf}`, `/lib/modules/$K`, `/usr/src/linux-headers-$K` 및 해당 버전 DKMS 빌드·설치 기록으로 한정
+- 임시 작업은 `$S` 사용. 후보 생성물은 `$B/{Image,initrd.img,rk3568-rock-3a.dtb,extlinux.conf}`, `/lib/modules/$K`, `/usr/src/linux-headers-$K`, `/usr/src/8852be-1.15.10.0.5.0-3.61`, `/usr/src/8852bu-1.15.7.112-2.61` 및 해당 버전 DKMS 기록으로 한정
 - 변경 가능 설정은 `/boot/extlinux/extlinux.conf`와 `/etc/default/u-boot` 두 파일. 원본은 PC 백업과 `$B/original/`에 보관
 - PC 실행 식별자는 `kernel-61-yyyyMMdd-HHmmss`로 생성. 외장 `D:\radxa-backups\<run>\`, 내부 `%LOCALAPPDATA%\radxa-backups\<run>\` 사용
 - 저장소 결과 파일은 `docs/feature/2026-12/2026-12-19-02-rock-3a-kernel-61-result.md`. 자격 증명·개인 파일·백업 키·원시 콘솔 로그 커밋 제외
@@ -24,7 +24,9 @@
 | 실패 조건 | 확인 방법과 처리 | 단계 |
 | --- | --- | --- |
 | 외장 SSD 재읽기 오류 또는 백업 누락 | 양쪽 암호문 해시와 복원 표본 대조 실패 시 배치 중단 | 2 |
-| 새 ABI와 맞지 않는 무선 모듈 | 세 모듈의 빌드·심볼·버전 불일치 시 시험 보류 | 3 |
+| 무선 모듈 빌드·압축 형식 불일치 | 심볼·버전 대조 및 XZ CRC32·1 MiB 사전 확인 후 실기 적재 | 3·5 |
+| GPU 초기화 실패 | `/dev/mali0`·Mali-G52 식별·드라이버 연결·사용자 접근 모두 확인 | 1·5 |
+| 오디오 카드 순서 및 이름 변경 | RK809 기본 출력과 재생·녹음 경로, HDMI 및 고정 참조 대조 | 1·5 |
 | initrd에서 eMMC 로드 실패 또는 DTBO 중복 적용 | initrd 내부 의존성 해석과 병합 DTB 단독 지정 확인 | 4 |
 | 가속기 사용 후 재부팅 정지 | 추론·영상 시험 직후 5.10 자동 복귀까지 COM3로 확인 | 5 |
 | 메뉴 갱신으로 부팅 항목 유실 | 전환 시 생성기 실행 전후 해시 및 3개 항목 비교 | 6 |
@@ -37,6 +39,13 @@
 - [ ] `ip -br a`, `ethtool eth0`, `getent hosts ports.ubuntu.com`, SSH 로그인, `usb0`와 `radxa-adbd`·`radxa-usbnet` 상태 기록. 실제 유닛명은 `systemctl list-units --all`에서 확인
 - [ ] `dkms status`, `lsmod`, `lsusb -t`, `lspci -k`, `media-ctl -p`, `/sys/class`의 장치별 드라이버 링크, `/proc/asound/cards`, `/dev/{dri,mali*,rga*,mpp*,video*,media*,gpiochip*,i2c-*}` 및 NPU 버전 기록. 기존 dnsmasq 포트 충돌·BT 오류 -110·OV5647 미바인딩·MPP 정리 경고 별도 분류
 - [ ] 아래 공통 시험 통과 결과를 비교 기준으로 저장. 기존 성공 기능이 재현되지 않으면 원인 확인 전 변경 보류
+
+### GPU 및 오디오 비교 시험
+
+- [ ] `test -c /dev/mali0`, `cat /sys/class/misc/mali0/device/gpuinfo`, `readlink -f /sys/class/misc/mali0/device/driver`로 Mali-G52 및 mali 드라이버 연결 확인. 일반 사용자로 `bash -c 'exec 3<>/dev/mali0'` 성공과 커널 로그의 초기화 오류 부재 확인. 실제 렌더링은 별도 시험한 경우만 성공으로 기록
+- [ ] `cat /proc/asound/{cards,pcm}`, `aplay -l`, `arecord -l` 및 동일 사용자 세션의 `pactl get-default-sink` 비교. 현행 RK809 카드 0 재생·녹음, HDMI 카드 1 재생 및 기본 출력 `alsa_output.platform-rk809-sound.stereo-fallback` 기록
+- [ ] ALSA 설정과 사용 중인 프로젝트의 카드 번호 및 이름 고정 참조 확인. 일반 사용자로 `timeout 5 aplay -q -D default -t raw -f S16_LE -r 48000 -c 2 -d 1 /dev/zero`로 무음 재생 경로 확인. 마이크 녹음 및 물리 음질 판정 제외
+- [ ] 카드 순서 변경 시 기본 출력과 기존 참조의 실제 동작 비교. 차이가 기능에 영향을 주면 후보 initramfs에서만 RK809용 `snd_soc_rk817`·`snd_soc_rockchip_multicodecs` 선적재 가능성 검토 후 재시험. 기존 설정 수정 없이 해결할 수 없으면 전환 보류
 
 ### 공통 가속기 시험
 
@@ -69,10 +78,14 @@ sha256sum frame-*.raw | sha256sum
 
 ## 3. 후보 커널과 DKMS 준비
 
-- [ ] PC의 `%TEMP%\rock-3a-61-review-20261219`에서 검증한 이미지·헤더를 `$S`로 전송. 설계의 SHA-256 두 값 및 `dpkg-deb -f`의 패키지명·버전·arm64 대조. 누락 시 동일 서명 색인에서 재확보
+- [ ] PC의 `%TEMP%\rock-3a-61-review-20261219`에서 RK3568 전용 이미지와 헤더를 `$S`로 전송. 승인 설계 2026-12-20 항목의 SHA-256과 `dpkg-deb -f`의 `linux-image-$K`·`linux-headers-$K`, 버전 `6.1.84-17`, arm64 대조. 누락 시 동일 서명 색인에서 재확보
 - [ ] `dpkg-deb -x`로 별도 경로에 추출. `dpkg -i` 및 패키지 후크 실행 제외. `gzip -dc`로 Image 생성 후 오프셋 56의 ARM64 매직 `41 52 4d 64` 확인
-- [ ] `/lib/modules/$K`와 `/usr/src/linux-headers-$K`만 버전별 배치. `build` 링크 및 `make -s -C /lib/modules/$K/build kernelrelease` 결과가 `$K`와 일치하는지 확인
-- [ ] `8852be/1.15.10.0.5.0-3`, `8852bu/1.15.7.112-2`, `rtk_btusb/20220330-1` 각각 `dkms build -m "$m" -v "$v" -k "$K"` 성공 후 같은 인자의 `dkms install` 적용. 기존 소스 수정·강제 설치·5.10 모듈 복사 제외
+- [ ] 추출한 `boot/config-$K`에서 `CONFIG_MALI_CSF_SUPPORT` 비활성, `CONFIG_MALI_BIFROST=m` 확인. `modinfo`로 `bifrost_kbase` 버전 UK 11.47 대조. CSF 모듈 혼입 시 중단
+- [ ] `/lib/modules/$K`와 `/usr/src/linux-headers-$K` 버전별 배치. `build` 링크, `include/config/kernel.release`, `include/generated/utsrelease.h`, `make -s -C /lib/modules/$K/build LOCALVERSION=-17-rk2410-nocsf kernelrelease` 결과 일치 확인
+- [ ] `%LOCALAPPDATA%\radxa-backups\kernel-61-20261219-234440\kernel-61-patches\`의 패치 2개를 결과 문서의 해시와 대조. 기존 소스 전체 해시 기록 후 `8852be-1.15.10.0.5.0-3`·`8852bu-1.15.7.112-2` 복사본에 각각 `patch --batch --fuzz=0 -p1` 적용
+- [ ] 기존 패치의 `BUILD_EXCLUSIVE_KERNEL`이 새 후보와 불일치함을 확인한 뒤 복사본의 `dkms.conf`에서만 `^6[.]1[.]84-17-rk2410-nocsf$`로 변경. 새 후보만 일치하고 5.10 및 이전 6.1은 제외되는지 검사
+- [ ] `8852be/1.15.10.0.5.0-3.61`·`8852bu/1.15.7.112-2.61`을 `dkms add`로 등록. `rtk_btusb/20220330-1`까지 3종을 `LOCALVERSION=-17-rk2410-nocsf dkms build -j 4 -m "$m" -v "$v" -k "$K"`로 빌드. 빌드한 3종의 장치 별칭 목록이 5.10과 각각 일치하는지 검사
+- [ ] `xz -lvv`로 신규 DKMS 보관본 확인. 필요 시 `xz -T1 --check=crc32 --lzma2=dict=1MiB`로 재압축 후 양쪽 해제 바이트 일치 확인. `dkms install -m "$m" -v "$v" -k "$K"` 후 설치본 대조. 기존 소스 수정·강제 설치·구버전 모듈 복사 제외
 - [ ] `depmod -a "$K"` 후 `depmod -n -e -E "/lib/modules/$K/build/Module.symvers" "$K"` 진단 확인. 각 모듈의 `modinfo -k "$K" -F vermagic` 첫 필드 일치와 `modprobe -S "$K" --show-depends` 성공 확인. `dkms status`에서 두 버전 모두 3종 installed 확인
 
 ## 4. 시험 부팅 파일 구성
@@ -84,10 +97,10 @@ sha256sum frame-*.raw | sha256sum
 
 ## 5. 1회 시험 부팅과 복귀 검증
 
-- [ ] COM3 기록을 시작하고 정상 재부팅 후 U-Boot 자동 부팅 중단. `help sysboot`, `printenv pxefile_addr_r kernel_addr_r ramdisk_addr_r fdt_addr_r`, `ls mmc 0:3 /boot/rock-3a-kernel-61`로 명령 문법·주소·실제 파티션 확인
-- [ ] 지원 확인 시 `sysboot mmc 0:3 any ${pxefile_addr_r} /boot/rock-3a-kernel-61/extlinux.conf` 실행. 영구 환경 저장 금지. 지원하지 않으면 기존 5.10으로 복귀 후 원본 메뉴에 후보만 추가하고 `default l0` 유지, `timeout 50`에서 COM3로 수동 선택. 복귀 수단 미확보 시 중단
+- [ ] U-Boot 자동 중단 시간 0초를 고려해 앞선 시험에서 성공한 수동 메뉴 방식 사용. `l0`·`l0r` 본문 및 `default l0` 보존. `timeout 50`과 검증한 세 번째 후보 항목만 반영 후 `sync`
+- [ ] 재부팅 후 COM3에서 3번의 이름이 `$K`와 일치할 때만 `Enter choice`에서 3번 선택. 시간 초과 시 5.10 자동 부팅 여부 확인. 영구 환경 저장 금지. 복귀 경로 미확보 시 중단
 - [ ] `test "$(uname -r)" = "$K"`의 종료 코드 0 및 `/proc/cmdline`·실제 마운트·콘솔·모델 확인. 단순 SSH 재접속과 5.10 자동 복귀를 시험 성공으로 판정하지 않음
-- [ ] 1단계의 통신·서비스·장치·가속기 시험 재실행. eth0 1 Gbps·기존 IP·호스트 키·SSH 로그인 확인. 3종 모듈의 적재 상태와 연결 장치 드라이버 확인. 미적재 모듈은 기존 바인딩을 해제하지 않고 안전한 경우 실제 로드 검사. 미연결 장치의 물리 시험 한계 기록
+- [ ] 1단계의 통신·서비스·GPU·오디오·가속기 시험 재실행. eth0 1 Gbps·기존 IP·SSH 호스트 키·로그인, USB ECM·ADB 구성과 프로세스 확인. `modprobe`와 `/sys/module`로 3종 실제 적재 및 신규 오류 부재 확인. 미연결 장치의 물리 시험 한계 기록
 - [ ] `journalctl -k -b`에서 새 oops·IOMMU 오류·펌웨어 누락·MMC 오류 확인. 가속기 사용 직후 정상 재부팅하여 조작 없이 `$OLD`로 복귀하고 SSH 로그인까지 확인. 정지·신규 장애·필수 항목 미검증 시 7단계 적용
 
 ## 6. 통과 시에만 기본 부팅 전환
@@ -102,5 +115,5 @@ sha256sum frame-*.raw | sha256sum
 - [ ] 설정 변경 전 실패 시 미적용 복원 단계 생략. 실패 시 오류와 마지막 부팅 지점 기록. 시스템 응답 시 정상 재부팅 우선. 정지 시 물리적 전원 재인가 필요 여부 안내. COM3에서 5.10 `l0` 선택 또는 원본 메뉴의 기본 부팅 이용
 - [ ] `uname -r`로 5.10 확인 후 원래 메뉴와 `/etc/default/u-boot` 복원. 이번 작업에서 생성한 6.1 전용 DKMS 상태만 `dkms remove -m "$m" -v "$v" -k "$K"`로 해제. 신규 파일 목록과 경로 대조 후 후보 파일만 정리. 기존 커널·백업 보존
 - [ ] 복귀 시 원본 해시·기본 부팅·SSH·DKMS·1단계 성공 기능 재확인. 성공 시 후보 파일과 원본 설정 사본 유지. 양쪽 모두 작업용 임시 파일만 정리
-- [ ] 결과 문서에 단계별 증거, 실제 기본 커널, 기존 문제와 신규 차이, 미실행 검사 사유, 복구 위치·수동 유지보수 방법 기록. `git diff --cached --check` 통과 후 결과 문서만 `docs: rock-3a-kernel-61 실기 검증 결과와 부팅 상태 기록`으로 커밋
+- [ ] 결과 문서에 두 후보별 판정, 기존 문제와 신규 차이, 미실행 검사 사유, 복구 위치와 수동 유지보수 방법 기록. `git diff --cached --check` 통과 후 해당 문서만 `docs: rock-3a-kernel-61 비CSF 커널 실기 시험과 최종 부팅 상태 기록`으로 커밋
 - [ ] `superpowers:requesting-code-review` 기준으로 `56862e8..HEAD` 전체 변경을 한 번 직접 리뷰. 원 요청 충족 여부와 발견한 모든 문제 보고 후 사용자 확인 대기
