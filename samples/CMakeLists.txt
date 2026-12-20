@@ -17,3 +17,4 @@ function(add_rga_sample target)
 endfunction()
 
 add_subdirectory(rga/resize)
+add_subdirectory(rga/color-convert)
