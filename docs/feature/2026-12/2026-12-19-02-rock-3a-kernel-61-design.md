@@ -43,3 +43,17 @@
 - `engine-test`·`hello` 실행, 기존 Whisper 모델·음원으로 NPU 인식 문장 일치, MPP H.264 640×480 NV12 30프레임 왕복 결과 해시 일치 확인
 - 가속기 사용 후 정상 재부팅 및 신규 커널 오류·서비스 실패·패키지 오류 유무 확인
 - 기존 dnsmasq 포트 충돌·Bluetooth 초기화 오류·OV5647 미연결 상태·MPP 정리 경고 별도 기록. 미연결 주변기기는 실제 동작 검증 범위에서 제외하고 한계 명시
+
+## 2026-12-20 커널 후보 변경안
+
+- [후속 실기 시험](2026-12-19-02-rock-3a-kernel-61-result.md)에서 `6.1.84-9-rk2410`으로 부팅 및 Wi-Fi 모듈 적재에 성공했으나 Mali-G52 초기화 실패로 후보 제외
+- [Arm Mali-G52 자료](https://documentation-service.arm.com/static/64d496b24a92140bb31d7bab#page=12)상 GPU 작업 스케줄링 방식은 Job Manager임. 기존 5.10은 `CONFIG_MALI_CSF_SUPPORT` 비활성, 최초 6.1 후보는 활성. GPU 노드 자체는 존재하나 레지스터 매핑 실패로 `/dev/mali0` 소실
+- 최초 조사에서 누락한 [Radxa RK3568 전용 Bookworm 색인](https://radxa-repo.github.io/rk3568-bookworm/dists/rk3568-bookworm/main/binary-arm64/Packages)에서 `linux-image-rock-3a`가 직접 의존하는 `6.1.84-17-rk2410-nocsf`로 변경 제안
+- [Radxa 비CSF 배포판](https://github.com/radxa-pkg/linux-rk2410-nocsf/releases) 중 RK3568 일반 저장소에 등록된 버전 사용. 시험 저장소의 -19 및 개별 GPU 모듈 교체는 제외
+- Radxa 2024·2025 키로 InRelease 서명 두 개 검증. 색인 SHA-256과 이미지·헤더 패키지 해시 대조 완료
+  - `linux-image-6.1.84-17-rk2410-nocsf` SHA-256 `71fd3d4e42d773f9e4001cbc5afe42e9cc9c55b8c95bb748206bef39c7b88110`
+  - `linux-headers-6.1.84-17-rk2410-nocsf` SHA-256 `e7fdb50e9010a5a3639207ddb838fcf99f37ee59c4c7676028458faf54e70757`
+- 새 후보의 CSF 비활성 및 `bifrost_kbase` UK 11.47 확인. 기존 두 오버레이 병합 결과는 앞선 시험 DTB와 바이트 일치. GPU 실기 동작은 미검증
+- Wi-Fi 패치 두 개는 새 커널에 한정해 적용. 세 외부 모듈 모두 해당 헤더로 재빌드 후 XZ CRC32·1 MiB 사전 사용 및 실제 적재 확인
+- 보드 원본과 5.10 복귀 경로 보존. 기존 시험 항목 외에 `/dev/mali0`·GPU 모델·드라이버 바인딩 및 RK809 기본 오디오 경로·장치명 의존성 확인. 회귀 또는 필수 기능 미검증 시 5.10 유지
+- 나머지 설계와 기존 권한 범위 유지. Ubuntu 사용자 공간·저장소·U-Boot·SPI 변경 제외
